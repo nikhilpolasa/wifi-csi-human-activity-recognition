@@ -4,6 +4,18 @@
 
 ![ESP32-C6](https://img.shields.io/badge/hardware-ESP32--C6-334155) ![Python 3.11](https://img.shields.io/badge/Python-3.11-2563EB) ![Local SSE dashboard](https://img.shields.io/badge/dashboard-local%20SSE-059669)
 
+## Performance at a glance
+
+| Metric | Observed result |
+| --- | --- |
+| Guided hardware test accuracy | **98.52%** (133 of 135 raw prediction windows) |
+| CSI reception rate | **Approximately 98.7 packets/s** (2,961 valid packets over 30 s in a separate check) |
+| Supported activities | **3** ` EMPTY, SITTING, WALKING |
+
+Accuracy was measured in one calibrated indoor setup with overlapping prediction windows. [Experimental results](#experimental-results) ` [Hardware setup and reception check](#hardware-and-experimental-setup)
+
+**Contents** ` [Overview](#project-overview) ` [Hardware demo](#project-demonstration) ` [Architecture](#system-architecture) ` [Hardware setup](#hardware-and-experimental-setup) ` [Software-only demo](#software-only-dashboard-demo) ` [Installation](#installation-and-execution) ` [Testing](#testing-and-reproducibility) ` [Results](#experimental-results) ` [Limitations](#limitations) ` [Contributors](#contributors) ` [Licensing](#licensing)
+
 ## Project overview
 
 A pair of ESP32-C6 boards turns a Wi-Fi link into a room sensor. The transmitter sends ESP-NOW probes and the receiver records the channel response. A person sitting or walking changes the propagation paths and the measured amplitude across CSI bins. A laptop learns the local signal baseline and classifies the sensing region as **EMPTY**, **SITTING**, or **WALKING**.
@@ -19,7 +31,7 @@ A pair of ESP32-C6 boards turns a Wi-Fi link into a room sensor. The transmitter
 
 ## Project demonstration
 
-[**Watch the ESP32-C6 project demonstration ↗**](https://drive.google.com/file/d/1FRFqHYH9YHDR1WFu1VTMvzl9k9D0UyYK/view?usp=drivesdk)
+[**Watch the ESP32-C6 project demonstration ↗**](https://drive.google.com/file/d/1FRFqHYH9YHDR1WFu1VTMvzl9k9D0UyYK/view`usp=drivesdk)
 
 ![Three aligned ESP32-C6 CSI heatmaps for empty, sitting and walking calibration captures](docs/figures/csi-amplitude-heatmaps.png)
 
@@ -86,13 +98,22 @@ Each stage uses full-solver PCA with up to 15 components and balanced Logistic R
 
 The Python standard-library HTTP server serves HTML, CSS, and vanilla JavaScript on `127.0.0.1:8000`. The browser uses `EventSource` and receives finalized labels, confidence, and lifecycle updates over SSE. It reconnects on stream interruption and marks predictions stale after 2.5 s without a fresh event. The browser draws the result and runs no inference. SSE transport starts after a prediction is finalized. Recognition itself depends on the two-second window, arrival coverage, and stabilization. [Dashboard usage and software-only test](docs/dashboard.md)
 
-## Installation and execution
+## Software-only dashboard demo
 
-Use **Windows PowerShell** and Python **3.11**. Software verification used **Python 3.11.5**. After publication, run the clone commands with the repository URL, or open the extracted ZIP directory and start at the virtual environment command.
+Run from the repository root with Python 3.11. The demo uses the Python standard library and requires no ESP32 boards, serial connection, recordings, or model. Activity labels and confidence scores come from a scripted test sequence.
 
 ```powershell
-$repositoryUrl = 'YOUR_GITHUB_REPOSITORY_URL'
-git clone $repositoryUrl
+python -m dashboard.demo_dashboard
+```
+
+Open [the software-only demo](http://127.0.0.1:8001/) in your browser. Press Ctrl+C in the terminal to stop it. [Dashboard guide](docs/dashboard.md)
+
+## Installation and execution
+
+Use **Windows PowerShell** and Python **3.11**. Software verification used **Python 3.11.5**. If you downloaded the ZIP, open the extracted directory and start at the virtual environment command.
+
+```powershell
+git clone https://github.com/nikhilpolasa/wifi-csi-human-activity-recognition.git
 Set-Location wifi-csi-human-activity-recognition
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -117,6 +138,25 @@ Run offline evaluation or reuse the same setup later by adding `--live`:
 ```
 
 The entry-point filename retains `4class` for compatibility. The supported CLI emits **EMPTY**, **SITTING**, and **WALKING**. Linux and macOS are untested.
+
+## Testing and reproducibility
+
+Run the dashboard tests from the repository root with Python 3.11. They exercise HTTP and SSE with local test events.
+
+```powershell
+python -m unittest -v dashboard.test_dashboard
+```
+
+After [installation](#installation-and-execution), verify the runtime dependencies and check the recognition CLI. To regenerate the hardware-test confusion matrix and class metrics from the committed aggregate results, install the figure dependencies and write the output to a separate directory.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe iota_csi_4class_har.py --help
+.\.venv\Scripts\python.exe -m pip install -r requirements-figures.txt
+.\.venv\Scripts\python.exe -m scripts.plot_results --output .\build\reproduced-figures
+```
+
+The CSI figures and archived guided-test replay require project-held captures. A fresh guided test can be run with the ESP32 pair and a new calibration. [Test and replay instructions](docs/testing.md) ` [Figure methods and required inputs](docs/figures.md)
 
 ## Experimental results
 
@@ -153,4 +193,6 @@ Developed for the Internet of Things and Applications (IoTA) course by **Ajmeera
 - Tolga Nizamoğlu and Ozgun Pınarer. *Low-Cost Wi-Fi CSI Human Presence Detection in Severe NLOS via Automated Cross-Modal Labeling*. Journal of Naval Sciences and Engineering 22(2), 2026. [Publisher and DOI 10.56850/jnse.2056991](https://dergipark.org.tr/en/pub/jnse/article/2056991)
 - Espressif firmware dependencies and APIs. [Arduino-ESP32 3.3.12](https://github.com/espressif/arduino-esp32/releases/tag/3.3.12) · [ESP32-C6 ESP-NOW](https://docs.espressif.com/projects/esp-idf/en/v5.5.5/esp32c6/api-reference/network/esp_now.html) · [ESP32-C6 Wi-Fi CSI](https://docs.espressif.com/projects/esp-idf/en/v5.5.5/esp32c6/api-guides/wifi.html#wi-fi-channel-state-information) · [Espressif ESP-CSI examples for related reading](https://github.com/espressif/esp-csi)
 
-[Licensing and provenance](docs/licensing.md)
+## Licensing
+
+A repository-wide license is pending contributor agreement and a review of third-party provenance. The project currently grants no general reuse or redistribution license. [Licensing and provenance](docs/licensing.md)
