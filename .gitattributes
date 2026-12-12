@@ -1,0 +1,5 @@
+# Preserve protected source bytes across platform checkouts.
+* text=auto eol=lf
+*.py -text whitespace=cr-at-eol
+*.ino -text whitespace=cr-at-eol
+dashboard/static/** -text whitespace=cr-at-eol
